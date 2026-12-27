@@ -161,8 +161,8 @@ class S3UpdateGetter(object):
                 response["LastModified"]
             )
         except ClientError as e:
-            error_code = int(e.response["Error"]["Code"])
-            if error_code == 304:
+            # S3 error codes are strings, and most are names such as "NoSuchKey".
+            if e.response["Error"]["Code"] == "304":
                 return []
             self.log.error("error getting S3 object ({}): {}".format(obj, e))
             raise error.SourceUnavailable("unable to download object from S3")
