@@ -4,7 +4,9 @@ __author__ = "alexey.pikin@gmail.com"
 
 import unittest
 from io import StringIO
+from unittest import mock
 
+from nss_cache import error
 from nss_cache.maps import group
 from nss_cache.maps import passwd
 from nss_cache.maps import shadow
@@ -37,6 +39,27 @@ class TestS3Source(unittest.TestCase):
         self.assertEqual(source.conf["bucket"], "TEST_BUCKET")
         self.assertEqual(source.conf["passwd_object"], "PASSWD_OBJ")
         self.assertEqual(source.conf["group_object"], "GROUP_OBJ")
+
+
+class TestS3UpdateGetter(unittest.TestCase):
+    def _GetUpdatesWithErrorCode(self, code):
+        client = mock.Mock()
+        client.get_object.side_effect = s3source.ClientError(
+            {"Error": {"Code": code, "Message": "message"}}, "GetObject"
+        )
+        return s3source.PasswdUpdateGetter().GetUpdates(
+            client, "TEST_BUCKET", "PASSWD_OBJ", 1
+        )
+
+    def testNotModified(self):
+        self.assertEqual(self._GetUpdatesWithErrorCode("304"), [])
+
+    def testNamedErrorCodeRaisesSourceUnavailable(self):
+        for code in ("NoSuchKey", "AccessDenied"):
+            with self.subTest(code):
+                self.assertRaises(
+                    error.SourceUnavailable, self._GetUpdatesWithErrorCode, code
+                )
 
 
 class TestPasswdMapParser(unittest.TestCase):
