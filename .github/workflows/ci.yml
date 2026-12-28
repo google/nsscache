@@ -40,7 +40,7 @@ jobs:
              echo "${GITHUB_SHA}" > test-results/sha-number
           fi
           pytest -v --durations=0 --junitxml=test-results/junit.xml --cov=nss_cache
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
         if: always()
       - name: Install
         run: pip install --user .
